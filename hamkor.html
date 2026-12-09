@@ -677,7 +677,7 @@ window.addEventListener('load',function(){
   document.querySelectorAll('.hero [data-srcset]').forEach(function(s){s.srcset=s.dataset.srcset;});
   document.querySelectorAll('.hero img[data-src]').forEach(function(i){i.src=i.dataset.src;});
 });
-</script><script src="narx.js?v=87-m9JTG"></script>
+</script><script src="narx.js?v=YEDbQU9j"></script>
 <script>
 (function(){
 const NX=window.__NX, K='kafel_narx_k';
@@ -699,8 +699,8 @@ const fp=(d,x)=>som(d)?fs(x):fm(x);
 const hasS=()=>!!(PS&&Object.keys(PS).length);
 function vNote(){                                /* qaysi narx qaysi valyutada */
   if(!hasS())return 'AQSh dollarida'+(INFO&&INFO.sana?' · '+sana(INFO.sana)+' holatiga':'');
-  return 'Rabosa — AQSh dollarida'+(INFO.sana?' ('+sana(INFO.sana)+' holatiga)':'')+
-    ', Memor — so\'mda'+(INFO.sana_s?' ('+sana(INFO.sana_s)+' holatiga)':'');
+  return 'valyutasi har bir model yonida ko\'rsatilgan — $ yoki so\'m ('+
+    [INFO.sana?'Rabosa — '+sana(INFO.sana):'',INFO.sana_s?'Memor — '+sana(INFO.sana_s):''].filter(Boolean).join(', ')+' holatiga)';
 }
 const PAY=mix=>mix?
   'To\'lov O\'zbekiston Respublikasi milliy valyutasi — so\'mda amalga oshiriladi; dollardagi narxlar to\'lov kunidagi O\'zbekiston Respublikasi Markaziy banki rasmiy kursi bo\'yicha so\'mga aylantiriladi.':

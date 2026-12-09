@@ -93,7 +93,7 @@ footer b{color:var(--ink);font-weight:600}
 </footer>
 <script src="data.js?v=20261117"></script>
 <script src="memor.js?v=20261209"></script>
-<script src="narx.js?v=87-m9JTG"></script>
+<script src="narx.js?v=YEDbQU9j"></script>
 <script>
 (async function(){
 const K='kafel_narx_k', NX=window.__NX, D=window.__D||[];
@@ -127,7 +127,7 @@ const isS=d=>PS[d.kod]!=null;
 const fs=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 note.hidden=false;
 if(MIX){
-  document.getElementById('vnote').innerHTML='<b>Narxlar 1 m² uchun. Rabosa — AQSh dollarida, Memor — so\'mda.</b> '+
+  document.getElementById('vnote').innerHTML='<b>Narxlar 1 m² uchun, valyutasi har bir narx yonida — $ yoki so\'m.</b> '+
     'To\'lov O\'zbekiston Respublikasi milliy valyutasi — so\'mda amalga oshiriladi; dollardagi narxlar to\'lov kunidagi '+
     'O\'zbekiston Respublikasi Markaziy banki rasmiy kursi bo\'yicha so\'mga aylantiriladi.';
   document.getElementById('sana1').textContent=[sana?'Rabosa — '+sana:'',sanaS?'Memor — '+sanaS:''].filter(Boolean).join(', ')+' holatiga';
@@ -136,13 +136,14 @@ document.getElementById('foot').hidden=false;
 
 const BR=['Rabosa','Memor'], bi=b=>{const i=BR.indexOf(b);return i<0?9:i;};
 const G=new Map();
-D.forEach(d=>{const k=(d.brand||'Rabosa')+'|'+d.qisqa;if(!G.has(k))G.set(k,[]);G.get(k).push(d);});
+/* guruh: brend + o'lcham + valyuta (bitta qatorda dollar va so'm aralashmasin) */
+D.forEach(d=>{const k=(d.brand||'Rabosa')+'|'+d.qisqa+'|'+(isS(d)?'s':'d');if(!G.has(k))G.set(k,[]);G.get(k).push(d);});
 const rows=[...G.entries()].map(([k,arr])=>{
   const br=k.split('|')[0], q=arr[0].qisqa;
   const n=(q.match(/\d+/g)||[]).map(Number), pr=arr.map(val).filter(v=>v!=null);
-  const s=arr.some(isS);    /* bitta guruhda bitta valyuta (brend bo'yicha) */
+  const s=k.endsWith('|s');
   return {br,q,arr,s,a:n[0]||0,b:n[1]||0,min:pr.length?Math.min(...pr):null,max:pr.length?Math.max(...pr):null};
-}).sort((x,y)=>(bi(x.br)-bi(y.br))||((x.min??1e9)-(y.min??1e9))||(x.a*x.b-y.a*y.b));
+}).sort((x,y)=>(bi(x.br)-bi(y.br))||((y.s?1:0)-(x.s?1:0))||((x.min??1e9)-(y.min??1e9))||(x.a*x.b-y.a*y.b));
 const pf=(r,v)=>r.s?fs(v)+' so\'m':fm(v);
 
 const head=el('div','head');['','O\'lcham','Narxi · 1 m²',''].forEach(t=>head.appendChild(el('span','',t)));
