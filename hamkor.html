@@ -93,6 +93,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 .card b{display:block;font-size:13px;font-weight:600;margin-top:11px;
         word-break:break-all;color:var(--ink)}
 .card span{display:block;font-size:12px;color:var(--soft)}
+.card .brd{display:block;font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+        text-transform:uppercase;color:var(--gold);margin-top:11px}
+.card .brd+b{margin-top:2px}
+.brd2{font-style:normal;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
 
 /* ── mahsulot ── */
 .detail{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;
@@ -252,6 +256,7 @@ dl div.prw dd{color:var(--gold);font-size:17px}
 
 <div class="bar" id="bar"><div class="in">
   <input id="q" type="search" placeholder="Kod bo'yicha qidirish…" autocomplete="off">
+  <div class="chips" id="fBrand"></div>
   <div class="chips" id="fSize"></div>
   <div class="chips" id="fSirt"></div>
   <span class="cnt" id="cnt"></span>
@@ -279,13 +284,14 @@ dl div.prw dd{color:var(--gold);font-size:17px}
 <footer class="foot"><div class="in"><span>RABOSA concept</span><span id="fcnt"></span></div></footer>
 
 <script src="data.js?v=20261117"></script>
+<script src="memor.js?v=20261209"></script>
 <script>
 const D=window.__D;
 const grid=document.getElementById('grid'),det=document.getElementById('detail'),
       dw=document.getElementById('dwrap'),q=document.getElementById('q'),
       lb=document.getElementById('lb'),lbi=lb.querySelector('img'),
       lbc=lb.querySelector('.cnt2'),hero=document.getElementById('hero');
-let fSize=null,fSirt=null,cur=null,gal=[],gi=0;
+let fBrand=null,fSize=null,fSirt=null,cur=null,gal=[],gi=0;
 
 /* ── kunduzgi / kechki rejim ── */
 const TKEY='kafel_rejim';
@@ -351,12 +357,17 @@ function chips(host,vals,get,set){
 }
 function shown(){
   const s=q.value.trim().toLowerCase();
-  return D.filter(d=>(!fSize||d.qisqa===fSize)&&(!fSirt||d.sirt===fSirt)&&
-                     (!s||d.kod.toLowerCase().includes(s)));
+  return D.filter(d=>(!fBrand||d.brand===fBrand)&&(!fSize||d.qisqa===fSize)&&(!fSirt||d.sirt===fSirt)&&
+                     (!s||d.kod.toLowerCase().includes(s)||String(d.brand||'').toLowerCase()===s));
 }
 function render(){
-  chips(document.getElementById('fSize'),uniq(d=>d.qisqa),()=>fSize,v=>fSize=v);
-  chips(document.getElementById('fSirt'),uniq(d=>d.sirt),()=>fSirt,v=>fSirt=v);
+  chips(document.getElementById('fBrand'),['Rabosa','Memor'].filter(b=>D.some(d=>d.brand===b)),()=>fBrand,v=>fBrand=v);
+  const DB=D.filter(d=>!fBrand||d.brand===fBrand);           /* brend tanlansa — faqat uning o'lcham va sirtlari */
+  const us=f=>[...new Set(DB.map(f))].sort();
+  if(fSize&&!us(d=>d.qisqa).includes(fSize))fSize=null;
+  if(fSirt&&!us(d=>d.sirt).includes(fSirt))fSirt=null;
+  chips(document.getElementById('fSize'),us(d=>d.qisqa),()=>fSize,v=>fSize=v);
+  chips(document.getElementById('fSirt'),us(d=>d.sirt),()=>fSirt,v=>fSirt=v);
   const old=new Map([...grid.children].map(el=>[el.dataset.id,el.getBoundingClientRect()]));
   const r=shown();
   document.getElementById('cnt').textContent=r.length+' ta';
@@ -365,7 +376,7 @@ function render(){
     const b=document.createElement('button');
     b.className='card';b.dataset.id=d.id;
     b.innerHTML='<div class="ph"><img src="'+d.menu+'" alt="'+d.kod+'" loading="lazy"></div>'+
-      '<b>'+d.kod+'</b><span>'+d.qisqa+'</span><span>'+d.sirt+'</span>';
+      '<i class="brd">'+(d.brand||'')+'</i><b>'+d.kod+'</b><span>'+d.qisqa+'</span><span>'+d.sirt+'</span>';
     const st=document.createElement('button');
     st.className='star'+(SEL.has(d.id)?' on':'');st.textContent='★';
     st.title='Tanlash';st.onclick=e=>{e.stopPropagation();toggle(d.id);st.classList.toggle('on');};
@@ -397,6 +408,7 @@ function open_(id,nohash){
    '<div class="dmain"><div class="rise"><img src="'+(cur.imgs[1]?cur.imgs[1].b:cur.imgs[0].b)+
      '" data-i="1" alt=""></div>'+
    '<div class="rise"><img src="'+cur.imgs[0].s+'" data-i="0" alt=""><dl>'+
+     (cur.brand?row("Brend",cur.brand):'')+
      (cur.spec?cur.spec.map(p=>row(p[0],p[1])).join(''):
        row("O'lcham",cur.olcham)+row("Sirt",cur.sirt)+row("Bitta plita",cur.maydon)+
        row("1 m² uchun",cur.dona)+
@@ -448,7 +460,7 @@ function paintSel(){
   host.innerHTML=arr.map(d=>{
     const a=tileArea(d.olcham), m2=QTY[d.id]||'';
     return '<div class="sel"><img src="'+d.menu+'" alt="">'+
-      '<div class="info"><b>'+d.kod+'</b>'+
+      '<div class="info"><b>'+d.kod+'</b>'+(d.brand?' <i class="brd2">'+d.brand+'</i>':'')+
       '<div class="m">'+d.olcham+'<br>'+d.sirt+
         (a?'<br>1 plita — '+a.toFixed(3).replace('.',',')+' m²':'')+'</div>'+
       '<div class="qty"><input type="number" min="0" step="0.1" placeholder="m²" '+
@@ -465,7 +477,7 @@ function paintSel(){
       const o=document.getElementById('o'+d.id);
       if(o)o.textContent='= '+pcs+' dona';
     }
-    lines.push(d.kod+'  —  '+d.olcham+'  —  '+d.sirt+
+    lines.push(d.kod+(d.brand?' ('+d.brand+')':'')+'  —  '+d.olcham+'  —  '+d.sirt+
       (pcs?'  —  '+String(v).replace('.',',')+' m²  ('+pcs+' dona)':''));
   });
   const tot=document.getElementById('tot');
@@ -501,7 +513,7 @@ PANEL.addEventListener('input',e=>{
     D.filter(x=>SEL.has(x.id)).forEach(x=>{
       const aa=tileArea(x.olcham), vv=parseFloat(QTY[x.id]); let p=0;
       if(aa&&vv>0){p=Math.ceil(vv*1.05/aa);tm+=vv;tp+=p;}
-      lines.push(x.kod+'  —  '+x.olcham+'  —  '+x.sirt+
+      lines.push(x.kod+(x.brand?' ('+x.brand+')':'')+'  —  '+x.olcham+'  —  '+x.sirt+
         (p?'  —  '+String(vv).replace('.',',')+' m²  ('+p+' dona)':''));});
     document.getElementById('tot').innerHTML=tp
       ? 'Jami: <b>'+tp+' dona</b> · '+tm.toFixed(2).replace('.',',')+' m² xona' : '';
@@ -665,21 +677,34 @@ window.addEventListener('load',function(){
   document.querySelectorAll('.hero [data-srcset]').forEach(function(s){s.srcset=s.dataset.srcset;});
   document.querySelectorAll('.hero img[data-src]').forEach(function(i){i.src=i.dataset.src;});
 });
-</script><script src="narx.js?v=F-2ikyaO"></script>
+</script><script src="narx.js?v=87-m9JTG"></script>
 <script>
 (function(){
 const NX=window.__NX, K='kafel_narx_k';
 let k=null;
 try{k=new URLSearchParams(location.search).get('k');
   if(k)localStorage.setItem(K,k);else k=localStorage.getItem(K);}catch(e){}
-let P=null, INFO=null;
+let P=null, PS=null, INFO=null;
 const note=document.getElementById('pnote');
 const b64=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
   return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
 const fm=x=>{const r=Math.round(x*100)/100,i=Math.abs(r-Math.round(r))<0.005;
   const p=(i?String(Math.round(r)):r.toFixed(2)).split('.');
   return '$'+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(p[1]?','+p[1]:'');};
-const pr=d=>(P&&d&&P[d.kod]!=null)?+P[d.kod]:null;
+const pr=d=>{if(!d)return null;if(PS&&PS[d.kod]!=null)return +PS[d.kod];
+  return (P&&P[d.kod]!=null)?+P[d.kod]:null;};
+const som=d=>!!(d&&PS&&PS[d.kod]!=null);        /* Memor narxlari so'mda */
+const fs=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' so\'m';
+const fp=(d,x)=>som(d)?fs(x):fm(x);
+const hasS=()=>!!(PS&&Object.keys(PS).length);
+function vNote(){                                /* qaysi narx qaysi valyutada */
+  if(!hasS())return 'AQSh dollarida'+(INFO&&INFO.sana?' · '+sana(INFO.sana)+' holatiga':'');
+  return 'Rabosa — AQSh dollarida'+(INFO.sana?' ('+sana(INFO.sana)+' holatiga)':'')+
+    ', Memor — so\'mda'+(INFO.sana_s?' ('+sana(INFO.sana_s)+' holatiga)':'');
+}
+const PAY=mix=>mix?
+  'To\'lov O\'zbekiston Respublikasi milliy valyutasi — so\'mda amalga oshiriladi; dollardagi narxlar to\'lov kunidagi O\'zbekiston Respublikasi Markaziy banki rasmiy kursi bo\'yicha so\'mga aylantiriladi.':
+  'To\'lov O\'zbekiston Respublikasi milliy valyutasi — so\'mda, to\'lov kunidagi O\'zbekiston Respublikasi Markaziy banki rasmiy kursi bo\'yicha amalga oshiriladi.';
 const n2=x=>x.toFixed(2).replace('.',',');
 
 function cards(){
@@ -688,7 +713,7 @@ function cards(){
     if(c.querySelector('.pr'))return;
     const d=D.find(x=>String(x.id)===c.dataset.id), v=pr(d);
     const s=document.createElement('span');s.className='pr'+(v==null?' no':'');
-    s.textContent=v==null?'Narxini so\'rang':fm(v)+' / m²';
+    s.textContent=v==null?'Narxini so\'rang':fp(d,v)+' / m²';
     c.insertBefore(s,c.querySelector('.star'));
   });
 }
@@ -696,15 +721,15 @@ function calcPrice(d){
   const el=document.getElementById('cpr'), v=pr(d);if(!el)return;
   if(v==null){el.innerHTML='<span>Bu plitaning narxini so\'rang.</span>';return;}
   const r=computeCalc(d), n=Math.max(0,r.tp), m=n*r.a;
-  el.innerHTML=n?'Taxminiy narx: <b>'+fm(m*v)+'</b><br><span>'+n+' dona × '+r.a.toFixed(3).replace('.',',')+' m² = '+
-    n2(m)+' m² × '+fm(v)+'</span>':'<span>O\'lchamlarni kiriting — narx shu yerda chiqadi.</span>';
+  el.innerHTML=n?'Taxminiy narx: <b>'+fp(d,m*v)+'</b><br><span>'+n+' dona × '+r.a.toFixed(3).replace('.',',')+' m² = '+
+    n2(m)+' m² × '+fp(d,v)+'</span>':'<span>O\'lchamlarni kiriting — narx shu yerda chiqadi.</span>';
 }
 function detail(){
   if(!P||!cur||!det.classList.contains('on'))return;
   const dl=document.querySelector('#dwrap dl'), v=pr(cur);
   if(dl&&!dl.querySelector('.prw')){
     const r=document.createElement('div');r.className='prw';
-    r.innerHTML='<dt>Narxi, 1 m²</dt><dd>'+(v==null?'Narxini so\'rang':fm(v))+'</dd>';
+    r.innerHTML='<dt>Narxi, 1 m²</dt><dd>'+(v==null?'Narxini so\'rang':fp(cur,v))+'</dd>';
     dl.insertBefore(r,dl.firstChild);
   }
   const t=document.getElementById('ctab');
@@ -719,30 +744,31 @@ function detail(){
 function panel(){
   if(!P)return;
   const arr=D.filter(d=>SEL.has(d.id));
-  let sum=0, m2s=0, tp=0, tm=0, bez=0; const lines=[];
+  let sum=0, sumS=0, m2s=0, tp=0, tm=0, bez=0; const lines=[];
   arr.forEach(d=>{
     const v=pr(d), a=tileArea(d.olcham), q=parseFloat(QTY[d.id]);
     const row=document.querySelector('#sellist [data-q="'+d.id+'"]');
     const m=row&&row.closest('.info')&&row.closest('.info').querySelector('.m');
     if(m&&!m.querySelector('.pz')){const s=document.createElement('span');s.className='pz';
-      s.innerHTML='<br>'+(v==null?'Narxini so\'rang':fm(v)+' / m²');m.appendChild(s);}
+      s.innerHTML='<br>'+(v==null?'Narxini so\'rang':fp(d,v)+' / m²');m.appendChild(s);}
     let pcs=0, cost=0;
     if(a&&q>0){pcs=Math.ceil(q*1.05/a);tp+=pcs;tm+=q;
-      if(v!=null){cost=pcs*a*v;sum+=cost;m2s+=pcs*a;}else bez++;}
+      if(v!=null){cost=pcs*a*v;if(som(d))sumS+=cost;else sum+=cost;m2s+=pcs*a;}else bez++;}
     const o=document.getElementById('o'+d.id);
-    if(o)o.textContent=pcs?('= '+pcs+' dona'+(v!=null?' · '+fm(cost):'')):'';
-    lines.push(d.kod+'  —  '+d.olcham+'  —  '+d.sirt+'  —  '+(v==null?'narxini so\'rang':fm(v)+'/m²')+
-      (pcs?'  —  '+String(q).replace('.',',')+' m²  ('+pcs+' dona'+(v!=null?', '+fm(cost):'')+')':''));
+    if(o)o.textContent=pcs?('= '+pcs+' dona'+(v!=null?' · '+fp(d,cost):'')):'';
+    lines.push(d.kod+(d.brand?' ('+d.brand+')':'')+'  —  '+d.olcham+'  —  '+d.sirt+'  —  '+(v==null?'narxini so\'rang':fp(d,v)+'/m²')+
+      (pcs?'  —  '+String(q).replace('.',',')+' m²  ('+pcs+' dona'+(v!=null?', '+fp(d,cost):'')+')':''));
   });
   const tot=document.getElementById('tot');
+  const jami=[sum?fm(sum):'',sumS?fs(sumS):''].filter(Boolean);
   if(tot)tot.innerHTML=tp?'Jami: <b>'+tp+' dona</b> · '+n2(tm)+' m² xona'+
-    (sum?'<span class="pt">Taxminiy narx: <b>'+fm(sum)+'</b>'+
+    (jami.length?'<span class="pt">Taxminiy narx: <b>'+jami.join(' + ')+'</b>'+
       (bez?' <i>(narxi yo\'q '+bez+' ta plitasiz)</i>':'')+'</span>':''):'';
   const out=document.getElementById('out');
-  if(out)out.value=BRANDN+'\nNarxlar 1 m² uchun, AQSh dollarida'+(INFO&&INFO.sana?' · '+sana(INFO.sana)+' holatiga':'')+
-    '\nTo\'lov O\'zbekiston Respublikasi milliy valyutasi — so\'mda, to\'lov kunidagi O\'zbekiston Respublikasi Markaziy banki rasmiy kursi bo\'yicha amalga oshiriladi.'+
+  if(out)out.value=BRANDN+'\nNarxlar 1 m² uchun, '+vNote()+
+    '\n'+PAY(hasS())+
     '\n'+arr.length+' ta mahsulot\n\n'+lines.join('\n')+
-    (tp?'\n\nJami: '+tp+' dona · '+n2(tm)+' m²'+(sum?'\nTaxminiy narx: '+fm(sum):''):'');
+    (tp?'\n\nJami: '+tp+' dona · '+n2(tm)+' m²'+(jami.length?'\nTaxminiy narx: '+jami.join(' + '):''):'');
 }
 const _r=render;render=function(){_r.apply(this,arguments);cards();};
 const _o=open_;open_=function(){_o.apply(this,arguments);detail();};
@@ -755,13 +781,12 @@ function sana(s){const m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m
   if(NX&&k&&window.crypto&&crypto.subtle){
     try{const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);
       const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(NX.iv)},key,b64(NX.ct));
-      INFO=JSON.parse(new TextDecoder().decode(pt));P=INFO.p||{};ok=true;}
+      INFO=JSON.parse(new TextDecoder().decode(pt));P=INFO.p||{};PS=INFO.ps||{};ok=true;}
     catch(e){try{localStorage.removeItem(K);}catch(_){}}
   }
   if(!ok){note.classList.add('lock');
     note.innerHTML='<span class="dot"></span>Narxlarni ko\'rish uchun sizga yuborilgan havolani to\'liq oching.';return;}
-  note.innerHTML='<span class="dot"></span><span><b>Narxlar</b> 1 m² uchun, AQSh dollarida'+
-    (INFO.sana?' · '+sana(INFO.sana)+' holatiga':'')+'. To\'lov O\'zbekiston Respublikasi milliy valyutasi — so\'mda, to\'lov kunidagi O\'zbekiston Respublikasi Markaziy banki rasmiy kursi bo\'yicha amalga oshiriladi.</span>';
+  note.innerHTML='<span class="dot"></span><span><b>Narxlar</b> 1 m² uchun, '+vNote()+'. '+PAY(hasS())+'</span>';
   cards();paintSel();   /* render() emas: kartochkalar qayta chizilsa ko'rinmay qoladi */
   if(det.classList.contains('on'))detail();
 })();
