@@ -42,8 +42,6 @@ summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .pr{text-align:right;white-space:nowrap}
 .pr b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(38px,10vw,50px);line-height:1}
 .pr small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
-.pr.som b{font-size:clamp(24px,6.6vw,34px)}
-.pr.som .dan{display:block;margin:0 0 3px}
 .pr .dan{font-size:13px;color:var(--soft);margin-right:4px}
 .chev{width:22px;height:22px;color:var(--soft);transition:transform .25s}
 details[open] .chev{transform:rotate(90deg)}
@@ -56,10 +54,6 @@ details[open] .chev{transform:rotate(90deg)}
 .m:focus-visible{outline:none}
 .m b{font-size:12.5px;font-weight:600;margin-top:9px;word-break:break-all}
 .m span{font-size:12px;color:var(--soft)}
-.bh{display:flex;align-items:baseline;gap:12px;margin:34px 0 4px;padding:0 4px}
-.bh:first-of-type{margin-top:8px}
-.bh b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;line-height:1}
-.bh span{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
 .lock{padding:28px 20px;border:1px solid var(--line);text-align:center;color:var(--soft);font-size:14.5px;line-height:1.6}
 footer{max-width:760px;margin:0 auto;padding:22px 20px 48px;font-size:13px;color:var(--soft);line-height:1.6}
 footer b{color:var(--ink);font-weight:600}
@@ -82,7 +76,7 @@ footer b{color:var(--ink);font-weight:600}
 </header>
 <main id="main">
   <div class="huquq" id="note" hidden>
-    <p id="vnote"><b>Narxlar 1 m² uchun, AQSh dollarida ko'rsatilgan.</b> To'lov O'zbekiston Respublikasi milliy valyutasi — so'mda, to'lov kunidagi O'zbekiston Respublikasi Markaziy banki rasmiy kursi bo'yicha amalga oshiriladi.</p>
+    <p><b>Narxlar 1 m² uchun, AQSh dollarida ko'rsatilgan.</b> To'lov O'zbekiston Respublikasi milliy valyutasi — so'mda, to'lov kunidagi O'zbekiston Respublikasi Markaziy banki rasmiy kursi bo'yicha amalga oshiriladi.</p>
     <p class="d" id="sana1"></p>
   </div>
   <div id="list"></div>
@@ -92,8 +86,7 @@ footer b{color:var(--ink);font-weight:600}
   <a class="cta" href="hamkor.html">To'liq katalog — rasmlar va hisoblagich <span aria-hidden="true">&rarr;</span></a>
 </footer>
 <script src="data.js?v=20261117"></script>
-<script src="memor.js?v=20261209"></script>
-<script src="narx.js?v=YEDbQU9j"></script>
+<script src="narx.js?v=F-2ikyaO"></script>
 <script>
 (async function(){
 const K='kafel_narx_k', NX=window.__NX, D=window.__D||[];
@@ -119,54 +112,34 @@ if(!INFO){
   const d=el('div','lock');d.textContent='Narxlarni ko\'rish uchun sizga yuborilgan havolani to\'liq oching.';
   list.appendChild(d);return;
 }
-const P=INFO.p||{}, PS=INFO.ps||{}, MIX=Object.keys(PS).length>0;
-const dt=x=>{const m=String(x||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?m[3]+'.'+m[2]+'.'+m[1]:'';};
-const sana=dt(INFO.sana), sanaS=dt(INFO.sana_s);
-const val=d=>PS[d.kod]!=null?+PS[d.kod]:(P[d.kod]!=null?+P[d.kod]:null);
-const isS=d=>PS[d.kod]!=null;
-const fs=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const P=INFO.p||{};
+const m=String(INFO.sana||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);
+const sana=m?m[3]+'.'+m[2]+'.'+m[1]:'';
 note.hidden=false;
-if(MIX){
-  document.getElementById('vnote').innerHTML='<b>Narxlar 1 m² uchun, valyutasi har bir narx yonida — $ yoki so\'m.</b> '+
-    'To\'lov O\'zbekiston Respublikasi milliy valyutasi — so\'mda amalga oshiriladi; dollardagi narxlar to\'lov kunidagi '+
-    'O\'zbekiston Respublikasi Markaziy banki rasmiy kursi bo\'yicha so\'mga aylantiriladi.';
-  document.getElementById('sana1').textContent=[sana?'Rabosa — '+sana:'',sanaS?'Memor — '+sanaS:''].filter(Boolean).join(', ')+' holatiga';
-} else document.getElementById('sana1').textContent=sana?sana+' holatiga':'';
+document.getElementById('sana1').textContent=sana?sana+' holatiga':'';
 document.getElementById('foot').hidden=false;
 
-const BR=['Rabosa','Memor'], bi=b=>{const i=BR.indexOf(b);return i<0?9:i;};
 const G=new Map();
-/* guruh: brend + o'lcham + valyuta (bitta qatorda dollar va so'm aralashmasin) */
-D.forEach(d=>{const k=(d.brand||'Rabosa')+'|'+d.qisqa+'|'+(isS(d)?'s':'d');if(!G.has(k))G.set(k,[]);G.get(k).push(d);});
-const rows=[...G.entries()].map(([k,arr])=>{
-  const br=k.split('|')[0], q=arr[0].qisqa;
-  const n=(q.match(/\d+/g)||[]).map(Number), pr=arr.map(val).filter(v=>v!=null);
-  const s=k.endsWith('|s');
-  return {br,q,arr,s,a:n[0]||0,b:n[1]||0,min:pr.length?Math.min(...pr):null,max:pr.length?Math.max(...pr):null};
-}).sort((x,y)=>(bi(x.br)-bi(y.br))||((y.s?1:0)-(x.s?1:0))||((x.min??1e9)-(y.min??1e9))||(x.a*x.b-y.a*y.b));
-const pf=(r,v)=>r.s?fs(v)+' so\'m':fm(v);
+D.forEach(d=>{if(!G.has(d.qisqa))G.set(d.qisqa,[]);G.get(d.qisqa).push(d);});
+const rows=[...G.entries()].map(([q,arr])=>{
+  const n=(q.match(/\d+/g)||[]).map(Number), pr=arr.map(d=>P[d.kod]).filter(v=>v!=null).map(Number);
+  return {q,arr,a:n[0]||0,b:n[1]||0,min:pr.length?Math.min(...pr):null,max:pr.length?Math.max(...pr):null};
+}).sort((x,y)=>((x.min??1e9)-(y.min??1e9))||(x.a*x.b-y.a*y.b));
 
 const head=el('div','head');['','O\'lcham','Narxi · 1 m²',''].forEach(t=>head.appendChild(el('span','',t)));
 list.appendChild(head);
 const S=0.46;
-let lastBr=null;
-const brands=new Set(rows.map(r=>r.br));
 rows.forEach(r=>{
-  if(brands.size>1&&r.br!==lastBr){lastBr=r.br;
-    const h=el('div','bh');h.appendChild(el('b','',r.br));
-    const nb=rows.filter(x=>x.br===r.br).reduce((t,x)=>t+x.arr.length,0);
-    h.appendChild(el('span','',nb+' ta model'));
-    list.appendChild(h);}
   const det=el('details'), sum=el('summary');
   const sh=el('span','shape'), i=el('i');sh.setAttribute('aria-hidden','true');
   const L=Math.max(r.a,r.b), W=Math.min(r.a,r.b);
   i.style.width=Math.round(W*S)+'px';i.style.height=Math.round(L*S)+'px';sh.appendChild(i);
   const sz=el('span','sz'), b=el('b','',r.a+' × '+r.b+' ');b.appendChild(el('small','','sm'));
   sz.appendChild(b);sz.appendChild(el('em','',r.arr.length+' ta model'));
-  const pr=el('span','pr'+(r.s?' som':''));
+  const pr=el('span','pr');
   if(r.min==null){pr.appendChild(el('b','','—'));pr.appendChild(el('small','','narxini so\'rang'));}
   else{if(r.max>r.min)pr.appendChild(el('span','dan','dan'));
-    pr.appendChild(el('b','',r.s?fs(r.min):fm(r.min)));pr.appendChild(el('small','',r.s?'so\'m / m²':'/ m²'));}
+    pr.appendChild(el('b','',fm(r.min)));pr.appendChild(el('small','','/ m²'));}
   const ch=document.createElementNS('http://www.w3.org/2000/svg','svg');
   ch.setAttribute('viewBox','0 0 24 24');ch.setAttribute('class','chev');ch.setAttribute('aria-hidden','true');
   ch.innerHTML='<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -174,11 +147,10 @@ rows.forEach(r=>{
   const g=el('div','models');
   r.arr.forEach(d=>{
     const a=el('a','m');a.href='hamkor.html#'+encodeURIComponent(d.kod);
-    const v=val(d);a.setAttribute('aria-label',d.kod+', '+d.sirt+(v!=null?', '+pf(r,v)+' 1 m²':''));
+    const v=P[d.kod];a.setAttribute('aria-label',d.kod+', '+d.sirt+(v!=null?', '+fm(v)+' 1 m²':''));
     const ph=el('span','ph'), im=el('img');im.loading='lazy';im.alt='';im.src=d.menu;ph.appendChild(im);
     a.appendChild(ph);a.appendChild(el('b','',d.kod));a.appendChild(el('span','',d.sirt));
-    if(r.max>r.min&&v!=null)a.appendChild(el('span','',pf(r,v)+' / m²'));
-    else if(v==null&&r.min!=null)a.appendChild(el('span','','narxini so\'rang'));
+    if(r.max>r.min&&v!=null)a.appendChild(el('span','',fm(v)+' / m²'));
     g.appendChild(a);
   });
   det.appendChild(g);list.appendChild(det);
